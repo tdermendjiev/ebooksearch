@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{% block title %}Library search{% endblock %}</title>
+<script>
+  // Apply the saved theme before first paint.
+  try { var t = localStorage.getItem("theme"); if (t) document.documentElement.dataset.theme = t; } catch (e) {}
+</script>
+<link rel="stylesheet" href="/static/app.css?v={{ version }}">
+</head>
+<body data-page="{{ nav }}">
+<header class="top">
+  <a class="brand" href="/">Library search</a>
+  <nav>
+    <a href="/" {% if nav == "search" %}aria-current="page"{% endif %}>Search</a>
+    <a href="/library" {% if nav == "library" %}aria-current="page"{% endif %}>Library</a>
+    <a href="/settings" {% if nav == "settings" %}aria-current="page"{% endif %}>Settings</a>
+  </nav>
+  <span class="spacer"></span>
+  {% if job.phase != "idle" %}<a class="pill busy" href="/settings">Indexing…</a>{% endif %}
+  <button type="button" class="ghost" id="theme" title="Switch between light and dark">Theme</button>
+</header>
+<main>{% block main %}{% endblock %}</main>
+<div id="toast" role="status" aria-live="polite"></div>
+<script src="/static/app.js?v={{ version }}"></script>
+</body>
+</html>

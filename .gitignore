@@ -1,0 +1,16 @@
+# Python
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+dist/
+
+# Local data: never commit books or indexes
+data/
+books/
+sample-books/
+*.zip
+
+# Private notes
+PRD*.md
+tmp_shots/

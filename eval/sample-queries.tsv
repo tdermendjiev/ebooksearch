@@ -1,0 +1,18 @@
+# query<TAB>expected title (substring; alternatives separated by |)
+# For the sample library fetched by scripts/fetch_sample_books.py.
+# Each query describes an idea from the book without quoting it.
+a scientist assembles a living being from dead bodies and then abandons it in horror	Frankenstein
+a wealthy proud gentleman's first marriage proposal is angrily refused	Pride and Prejudice
+species change over generations because individuals with useful variations survive and reproduce	Origin of Species
+splitting the making of pins into many small tasks multiplies what each worker produces	Wealth of Nations
+prisoners chained in a cave mistake shadows on the wall for reality	Republic
+you control your own judgments but not external events, so do not be disturbed by them	Meditations
+living alone in a cabin by a pond to find out what is essential in life	Walden
+winning without fighting is the highest skill of a general	Art of War
+a ship captain obsessed with revenge on the whale that took his leg	Moby Dick
+whether it is safer for a ruler to be feared than loved	Prince
+making AI systems trustworthy by governing, mapping, measuring and managing their risks	Risk Management Framework
+all warfare is based on deception	Art of War
+the invisible hand leads self-interested merchants to benefit society	Wealth of Nations
+philosophers should be the rulers of the ideal city	Republic
+the mass of men lead lives of quiet desperation	Walden

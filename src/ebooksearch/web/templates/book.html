@@ -1,0 +1,95 @@
+{% extends "base.html" %}
+{% import "_macros.html" as m %}
+{% block title %}{{ book.title }}{% endblock %}
+{% block main %}
+<article class="book" data-book="{{ book.id }}">
+  <div class="side">
+    <img class="bigcover" id="cover" src="/cover/{{ book.id }}" alt="Cover of {{ book.title }}">
+    <label class="ghost small filebutton">Replace cover<input type="file" id="cover-file" accept="image/*" hidden></label>
+
+    <div class="statusbuttons" role="radiogroup" aria-label="Read status">
+      {% for s, label in STATUS_LABELS.items() %}
+        <button type="button" data-status="{{ s }}" aria-pressed="{{ 'true' if book.status == s else 'false' }}">{{ label }}</button>
+      {% endfor %}
+    </div>
+    <div class="stars-input" role="radiogroup" aria-label="Rating">
+      {% for n in range(1, 6) %}<button type="button" data-rating="{{ n }}" aria-label="{{ n }} star{{ 's' if n > 1 }}" class="{{ 'on' if book.rating and n <= book.rating }}">★</button>{% endfor %}
+      <button type="button" class="ghost small" data-rating="">Clear</button>
+    </div>
+
+    <h3>Files</h3>
+    {% for path in book.files %}
+      <p class="path" title="{{ path }}">{{ path }}</p>
+    {% else %}
+      <p class="muted">No file on disk.</p>
+    {% endfor %}
+    {% if book.files %}
+    <p class="actions">
+      {% if book.format == "pdf" %}<a href="/file/{{ book.id }}" target="_blank" rel="noopener">Open in browser</a>{% endif %}
+      {% if book.format == "epub" and book.index_status != "drm" %}<a href="/epub/{{ book.id }}">Read in browser</a>{% endif %}
+      <button type="button" class="link" data-open="file">Open in reader</button>
+      <button type="button" class="link" data-open="folder">Show in folder</button>
+    </p>
+    {% endif %}
+    <dl class="facts">
+      <dt>Format</dt><dd>{{ book.format | upper }}{% if book.pages %} · {{ book.pages }} pages{% endif %} · {{ "%.1f" | format(book.size / 1e6) }} MB</dd>
+      <dt>Added</dt><dd>{{ book.date_added[:10] }}</dd>
+      <dt>Index</dt><dd>{{ facet_label("index", book.index_status) }}{% if book.index_error %}: {{ book.index_error }}{% endif %}
+        {% if book.n_chunks %} · {{ book.n_chunks }} passages{% if not book.embedded %}, not in the semantic index yet{% endif %}{% endif %}</dd>
+      {% if book.last_indexed %}<dt>Last indexed</dt><dd>{{ book.last_indexed[:10] }}</dd>{% endif %}
+      <dt>Hash</dt><dd class="mono">{{ book.hash[:16] }}…</dd>
+    </dl>
+  </div>
+
+  <div class="mainc">
+    <input class="title-input" data-field="title" value="{{ book.title or '' }}" aria-label="Title">
+    <input class="authors-input" id="authors" value="{{ book.authors | map(attribute='name') | join('; ') }}"
+           placeholder="Authors, separated by ;" aria-label="Authors">
+
+    <div class="tags" id="tags">
+      {% for t in book.tags %}<span class="chip on">{{ t }}<button type="button" data-remove-tag="{{ t }}" aria-label="Remove tag {{ t }}">×</button></span>{% endfor %}
+      <input id="tag-input" list="taglist" placeholder="Add tag (nest with /, e.g. history/ancient)" aria-label="Add tag">
+      <datalist id="taglist">{% for t in all_tags %}<option value="{{ t }}">{% endfor %}</datalist>
+    </div>
+
+    {% if book.n_chunks %}
+    <form class="inside" action="/" method="get">
+      <input type="hidden" name="book" value="{{ book.id }}">
+      <input type="search" name="q" placeholder="Search inside this book" aria-label="Search inside this book">
+      <button type="submit">Search</button>
+    </form>
+    {% endif %}
+
+    <div class="fields">
+      <label>Series <input data-field="series" value="{{ book.series or '' }}"></label>
+      <label>Number <input data-field="series_index" inputmode="decimal" value="{{ book.series_index if book.series_index is not none else '' }}"></label>
+      <label>Publisher <input data-field="publisher" value="{{ book.publisher or '' }}"></label>
+      <label>Year <input data-field="year" inputmode="numeric" value="{{ book.year or '' }}"></label>
+      <label>ISBN <input data-field="isbn" value="{{ book.isbn or '' }}"></label>
+      <label>Language <input data-field="language" value="{{ book.language or '' }}" maxlength="3"></label>
+      <label>Progress (%) <input data-field="progress" inputmode="decimal" value="{{ book.progress | round | int if book.progress is not none else '' }}"></label>
+      <label>Started <input type="date" data-field="date_started" value="{{ book.date_started or '' }}"></label>
+      <label>Finished <input type="date" data-field="date_finished" value="{{ book.date_finished or '' }}"></label>
+    </div>
+    <label class="block">Notes <textarea data-field="notes" rows="6" placeholder="Your notes on this book">{{ book.notes or '' }}</textarea></label>
+    {% if book.description %}<details><summary>Publisher's description</summary><p>{{ book.description | striptags }}</p></details>{% endif %}
+    {% if book.locked_fields %}<p class="muted small">Edited by you and protected from rescans: {{ book.locked_fields | join(", ") }}.</p>{% endif %}
+
+    <h3>Similar books</h3>
+    {% if similar %}
+      <ul class="similar">
+      {% for s in similar %}
+        <li><a href="/book/{{ s.hit.book_id }}"><img src="/cover/{{ s.hit.book_id }}" alt="" loading="lazy"><span>{{ s.hit.title }}</span></a>
+          <span class="muted">{{ s.hit.authors | join(", ") }}</span></li>
+      {% endfor %}
+      </ul>
+    {% elif not book.embedded %}
+      <p class="muted">Available once this book is in the semantic index.</p>
+    {% elif not semantic_ready %}
+      <p class="muted">The embedding model is still loading. Reload in a few seconds.</p>
+    {% else %}
+      <p class="muted">Nothing similar found.</p>
+    {% endif %}
+  </div>
+</article>
+{% endblock %}

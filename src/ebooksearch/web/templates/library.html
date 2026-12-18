@@ -1,0 +1,106 @@
+{% extends "base.html" %}
+{% import "_macros.html" as m %}
+{% block title %}Library · {{ total }} books{% endblock %}
+{% block main %}
+<form class="toolbar" action="/library" method="get">
+  <input type="search" name="q" value="{{ q }}" placeholder="Filter by title, author, series or notes" aria-label="Filter the library">
+  {% for key in selected %}<input type="hidden" name="f" value="{{ key }}">{% endfor %}
+  <label>Sort <select name="sort" data-autosubmit>
+    {% for s in sorts %}<option value="{{ s }}" {% if s == sort %}selected{% endif %}>{{ {"added": "Date added", "pages": "Length"}.get(s, s | capitalize) }}</option>{% endfor %}
+  </select></label>
+  <div class="segmented">
+    <label><input type="radio" name="layout" value="grid" data-autosubmit {% if layout == "grid" %}checked{% endif %}><span>Covers</span></label>
+    <label><input type="radio" name="layout" value="table" data-autosubmit {% if layout == "table" %}checked{% endif %}><span>Table</span></label>
+  </div>
+  <span class="spacer"></span>
+  <label class="filebutton" title="Upload book files from this device (or drop them anywhere on this page)">Add books<input type="file" id="upload-files" multiple accept="{{ upload_types }}" hidden></label>
+  <span class="muted">{{ total }} book{{ "s" if total != 1 }}</span>
+</form>
+
+<section id="uploads" class="uploads" aria-live="polite" hidden>
+  <ul></ul>
+  <p class="muted" id="uploads-note"></p>
+</section>
+<div id="dropzone" hidden>Drop book files to add them to the library</div>
+
+<nav class="shelves" aria-label="Shelves">
+  {% set status_now = (selected | select("prefixed", "status:") | list | first) %}
+  {% set others = selected | reject("prefixed", "status:") | list %}
+  <a href="{{ url_for_facets(others) }}" {% if not status_now %}aria-current="true"{% endif %}>All</a>
+  {% for s in ["reading", "unread", "read", "abandoned"] %}
+    <a href="{{ url_for_facets(others + ['status:' ~ s]) }}" {% if status_now == 'status:' ~ s %}aria-current="true"{% endif %}>{{ STATUS_LABELS[s] }}</a>
+  {% endfor %}
+</nav>
+
+<div class="layout">
+  {{ m.facet_sidebar(facets, selected, url_for_facets, ["tag", "author", "format", "lang", "year", "rating", "index", "folder"]) }}
+  <section class="results">
+    <div class="bulkbar" id="bulkbar" hidden>
+      <strong><span id="bulkcount">0</span> selected</strong>
+      <select id="bulk-status" aria-label="Set read status">
+        <option value="">Set status…</option>
+        {% for s, label in STATUS_LABELS.items() %}<option value="{{ s }}">{{ label }}</option>{% endfor %}
+      </select>
+      <input id="bulk-add" list="taglist" placeholder="Add tag" aria-label="Add tag">
+      <input id="bulk-remove" list="taglist" placeholder="Remove tag" aria-label="Remove tag">
+      <input id="bulk-author" placeholder="Set author(s), separated by ;" aria-label="Set authors">
+      <button type="button" class="primary" id="bulk-apply">Apply</button>
+      <button type="button" class="ghost" id="bulk-clear">Clear selection</button>
+    </div>
+    <datalist id="taglist">{% for t in all_tags %}<option value="{{ t }}">{% endfor %}</datalist>
+
+    {% if not books %}
+      <div class="empty">
+        {% if library_size == 0 %}
+          <p>No books yet. Add a folder of books in <a href="/settings">Settings</a>, or upload files with “Add books”.</p>
+        {% else %}
+          <p>No books match these filters. <a href="/library">Show the whole library</a></p>
+        {% endif %}
+      </div>
+    {% elif layout == "table" %}
+      <table class="books">
+        <thead><tr><th><input type="checkbox" id="selectall" aria-label="Select all on this page"></th>
+          <th>Title</th><th>Authors</th><th>Tags</th><th>Status</th><th>Rating</th><th>Year</th><th>Format</th><th class="num">Pages</th></tr></thead>
+        <tbody>
+        {% for b in books %}
+          <tr>
+            <td><input type="checkbox" class="pick" value="{{ b.id }}" aria-label="Select {{ b.title }}"></td>
+            <td><a href="/book/{{ b.id }}">{{ b.title }}</a>{% if b.index_status != "indexed" %} <span class="warn" title="{{ b.index_error or b.index_status }}">{{ facet_label("index", b.index_status) }}</span>{% endif %}</td>
+            <td>{{ b.authors | map(attribute="name") | join(", ") }}</td>
+            <td>{% for t in b.tags %}<span class="chip">{{ t }}</span>{% endfor %}</td>
+            <td>{{ m.status_badge(b.status) }}</td>
+            <td>{{ "★" * (b.rating or 0) }}</td>
+            <td>{{ b.year or "" }}</td>
+            <td class="fmt">{{ b.format }}</td>
+            <td class="num">{{ b.pages or "" }}</td>
+          </tr>
+        {% endfor %}
+        </tbody>
+      </table>
+    {% else %}
+      <div class="covers">
+        {% for b in books %}
+        <div class="card">
+          <input type="checkbox" class="pick" value="{{ b.id }}" aria-label="Select {{ b.title }}">
+          <a href="/book/{{ b.id }}">
+            <img src="/cover/{{ b.id }}" alt="" loading="lazy">
+            <span class="t">{{ b.title }}</span>
+            <span class="a">{{ b.authors | map(attribute="name") | join(", ") }}</span>
+          </a>
+          <span class="row">{{ m.status_badge(b.status) }}{% if b.rating %}<span class="stars">{{ "★" * b.rating }}</span>{% endif %}
+            {% if b.index_status != "indexed" %}<span class="warn" title="{{ b.index_error or '' }}">{{ facet_label("index", b.index_status) }}</span>{% endif %}</span>
+        </div>
+        {% endfor %}
+      </div>
+    {% endif %}
+
+    {% if pages > 1 %}
+    <nav class="pager">
+      {% if p > 1 %}<a href="{{ url_for_facets(selected, p=p - 1) }}">← Previous</a>{% endif %}
+      <span>Page {{ p }} of {{ pages }}</span>
+      {% if p < pages %}<a href="{{ url_for_facets(selected, p=p + 1) }}">Next →</a>{% endif %}
+    </nav>
+    {% endif %}
+  </section>
+</div>
+{% endblock %}

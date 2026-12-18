@@ -1,0 +1,78 @@
+{% extends "base.html" %}
+{% block title %}Settings and indexing{% endblock %}
+{% block main %}
+<div class="narrow settings">
+  <h1>Settings and indexing</h1>
+
+  <section id="indexing">
+    <h2>Indexing</h2>
+    <div class="progress" id="progress" data-running="{{ 'true' if summary.running else 'false' }}">
+      <p id="progress-message">{{ summary.state.message or "Idle." }}</p>
+      <progress id="progress-bar" max="100" value="0" {% if not summary.running %}hidden{% endif %}></progress>
+      <p class="muted" id="progress-detail"></p>
+      {% if summary.state.error %}<p class="notice error">{{ summary.state.error }}</p>{% endif %}
+    </div>
+    <p class="buttons">
+      <button type="button" class="primary" data-index="start" id="btn-start">Scan and index now</button>
+      <button type="button" data-index="pause" id="btn-pause">Pause</button>
+      <button type="button" class="danger" data-index="rebuild" id="btn-rebuild"
+              data-confirm="Rebuild re-reads every book and re-embeds it. Your tags, notes, ratings and status are kept. Continue?">Rebuild index</button>
+    </p>
+    <dl class="facts" id="counts">
+      <dt>Books</dt><dd>{{ summary.books }}</dd>
+      <dt>Passages</dt><dd>{{ "{:,}".format(summary.chunks) }}</dd>
+      <dt>Semantic index</dt><dd>{{ "{:,}".format(summary.embedded_chunks) }} passages from {{ summary.embedded_books }} books{% if summary.not_embedded %}; {{ summary.not_embedded }} books waiting{% endif %}</dd>
+      <dt>Embedding model</dt><dd>{{ cfg.embedding_model }} ({{ summary.semantic }})</dd>
+      <dt>Index size</dt><dd>{{ "%.2f" | format((db_size + vec_size) / 1e9) }} GB
+        ({{ "%.2f" | format(db_size / 1e9) }} text and catalogue, {{ "%.2f" | format(vec_size / 1e9) }} vectors){% if library_bytes %},
+        {{ "%.0f" | format((db_size + vec_size) / library_bytes * 100) }}% of the {{ "%.1f" | format(library_bytes / 1e9) }} GB library{% endif %}</dd>
+      <dt>Data folder</dt><dd class="mono">{{ cfg.data_dir }}</dd>
+    </dl>
+  </section>
+
+  <section>
+    <h2>Library folders</h2>
+    {% for r in roots %}
+      <div class="root" data-root="{{ r.id }}">
+        <p class="path">{{ r.path }} <span class="muted">· {{ r.files }} books</span>
+          {% if not r.reachable %}<span class="warn">not reachable; nothing will be removed while it is missing</span>{% endif %}</p>
+        <label class="block">Skip paths matching (one pattern per line, e.g. <code>*/Downloads/tmp/*</code>)
+          <textarea rows="2" class="exclude">{{ r.exclude | join("\n") }}</textarea></label>
+        <p class="buttons"><button type="button" data-root-save>Save patterns</button>
+          <button type="button" class="danger" data-root-delete
+                  data-confirm="Remove this folder from the library? Books only found there disappear from search at the next scan; their metadata is kept for {{ cfg.deleted_retention_days }} days. No files are touched.">Remove folder</button></p>
+      </div>
+    {% else %}
+      <p class="empty">No folders yet. Add the folder where your books live.</p>
+    {% endfor %}
+    <form id="add-root" class="inline">
+      <input name="path" placeholder="/path/to/books" aria-label="Folder path" required>
+      <button type="submit" class="primary">Add folder</button>
+    </form>
+    <p class="muted small">Book files are only ever read; nothing in these folders is changed.</p>
+  </section>
+
+  <section>
+    <h2>Indexing problems <span class="muted">({{ problems | length }})</span></h2>
+    {% if problems %}
+    <table class="books">
+      <thead><tr><th>Book</th><th>Problem</th></tr></thead>
+      <tbody>
+      {% for b in problems %}
+        <tr><td><a href="/book/{{ b.id }}">{{ b.title }}</a><br><span class="path">{{ b.path }}</span></td>
+          <td>{{ facet_label("index", b.index_status) }}{% if b.index_error %}<br><span class="muted">{{ b.index_error }}</span>{% endif %}</td></tr>
+      {% endfor %}
+      </tbody>
+    </table>
+    {% else %}
+      <p class="muted">Every book was indexed.</p>
+    {% endif %}
+  </section>
+
+  <section>
+    <h2>Export</h2>
+    <p>All catalogue metadata (titles, authors, tags, status, ratings, notes):
+      <a href="/export.csv">CSV</a> · <a href="/export.json">JSON</a></p>
+  </section>
+</div>
+{% endblock %}

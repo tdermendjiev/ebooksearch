@@ -1,0 +1,32 @@
+{% extends "base.html" %}
+{% import "_macros.html" as m %}
+{% block title %}More like this · Library search{% endblock %}
+{% block main %}
+<div class="narrow">
+  <p class="crumbs"><a href="javascript:history.back()">← Back to results</a></p>
+  <h1>Passages similar to this one</h1>
+  <blockquote class="source">
+    {{ source.text | truncate(600, false, "…") }}
+    <footer><a href="/book/{{ source.book_id }}">{{ source.title }}</a>{% if source.page_start %} · p. {{ source.page_start }}{% endif %}{% if source.chapter %} · {{ source.chapter }}{% endif %}</footer>
+  </blockquote>
+  {% if note %}<p class="notice">{{ note }}</p>{% endif %}
+  {% if not hits and not note %}<p class="empty">This passage is not in the semantic index yet.</p>{% endif %}
+  <ol class="hits">
+  {% for hit in hits %}
+    <li class="hit" data-open="{{ m.open_url(hit) }}">
+      <a class="cover" href="/book/{{ hit.book_id }}" tabindex="-1"><img src="/cover/{{ hit.book_id }}" alt="" loading="lazy"></a>
+      <div>
+        <h2><a href="/book/{{ hit.book_id }}">{{ hit.title }}</a>
+          {% if hit.authors %}<span class="authors">{{ hit.authors | join(", ") }}</span>{% endif %}</h2>
+        <p class="meta"><a class="loc" href="{{ m.open_url(hit) }}" {% if hit.format == "pdf" %}target="_blank" rel="noopener"{% endif %}>{{ m.location(hit) }}</a>
+          {{ m.status_badge(hit.read_status) }} <span class="fmt">{{ hit.format }}</span>
+          {% for tag in tags.get(hit.book_id, []) %}<span class="chip">{{ tag }}</span>{% endfor %}</p>
+        <p class="snippet">{{ hit.snippet | hl }}</p>
+        <p class="actions"><a href="{{ m.open_url(hit) }}" {% if hit.format == "pdf" %}target="_blank" rel="noopener"{% endif %}>{{ "Open at page " ~ hit.page if hit.format == "pdf" and hit.page else ("Open in the book" if hit.format == "epub" else "Read in context") }}</a>
+          <a href="/similar?chunk={{ hit.chunk_id }}">More like this</a></p>
+      </div>
+    </li>
+  {% endfor %}
+  </ol>
+</div>
+{% endblock %}

@@ -1,0 +1,90 @@
+{% import "_macros.html" as m %}
+<div class="layout">
+  {{ m.facet_sidebar(facets, selected, url_for_facets, ["status", "tag", "author", "format", "lang", "year", "rating", "folder"]) }}
+  <section class="results" aria-label="Results">
+    {% if error %}
+      <p class="notice error">{{ error }}</p>
+    {% elif result %}
+      <p class="summary">
+        {% if result.total_passages %}{{ "{:,}".format(result.total_passages) }} exact
+          match{{ "es" if result.total_passages != 1 }} in {{ result.total_books }} book{{ "s" if result.total_books != 1 }}
+        {% elif result.hits or result.books %}{% if result.mode != "keyword" and q %}Closest passages by meaning, from {{ result.total_books }} book{{ "s" if result.total_books != 1 }}{% else %}{{ result.total_books }} book{{ "s" if result.total_books != 1 }}{% endif %}
+        {% else %}No matches{% endif %}
+        · {{ result.mode }} · {{ "%.0f" | format(elapsed) }} ms
+        {% if q and (result.hits or result.books) %}
+          <button type="button" class="ghost small" id="save-search"
+                  data-query="{{ q }}" data-params="mode={{ mode }}&view={{ view }}{% for k in selected %}&f={{ k | q }}{% endfor %}">Save this search</button>
+        {% endif %}
+      </p>
+      {% if semantic_note %}<p class="notice">{{ semantic_note }}</p>{% endif %}
+
+      {% if not result.hits and not result.books %}
+        <div class="empty">
+          <p>Nothing matched <strong>{{ q }}</strong>{% if selected %} with these filters{% endif %}.</p>
+          <ul>
+            {% if selected %}<li><a href="{{ url_for_facets([]) }}">Remove the filters</a></li>{% endif %}
+            {% if result.mode == "keyword" and mode != "semantic" %}<li>Keyword search needs every word to appear in one passage. <a href="{{ url_for_facets(selected, mode='semantic') }}">Search by meaning instead</a></li>{% endif %}
+            {% if book_scope %}<li><a href="/?q={{ q | q }}&mode={{ mode }}">Search the whole library</a></li>{% endif %}
+          </ul>
+        </div>
+      {% endif %}
+
+      <ol class="hits" start="{{ (p - 1) * 20 + 1 }}">
+      {% for hit in result.hits %}
+        <li class="hit" data-open="{{ m.open_url(hit, q) }}">
+          <a class="cover" href="/book/{{ hit.book_id }}" tabindex="-1"><img src="/cover/{{ hit.book_id }}" alt=""></a>
+          <div>
+            <h2><a href="/book/{{ hit.book_id }}">{{ hit.title }}</a>
+              {% if hit.authors %}<span class="authors">{{ hit.authors | join(", ") }}</span>{% endif %}</h2>
+            <p class="meta">
+              <a class="loc" href="{{ m.open_url(hit, q) }}" {% if hit.format == "pdf" %}target="_blank" rel="noopener"{% endif %}>{{ m.location(hit) }}</a>
+              {{ m.status_badge(hit.read_status) }}
+              <span class="fmt">{{ hit.format }}</span>
+              {% if result.mode != "keyword" %}<span class="why" title="Why this matched">{{ m.why(hit.matched) }}</span>{% endif %}
+              {% for tag in tags.get(hit.book_id, []) %}<a class="chip" href="{{ url_for_facets(selected + ['tag:' ~ tag]) }}">{{ tag }}</a>{% endfor %}
+            </p>
+            <p class="snippet">{{ hit.snippet | hl }}</p>
+            <p class="actions">
+              <a href="{{ m.open_url(hit, q) }}" class="open" {% if hit.format == "pdf" %}target="_blank" rel="noopener"{% endif %}>{{ "Open at page " ~ hit.page if hit.format == "pdf" and hit.page else ("Open in the book" if hit.format == "epub" else "Read in context") }}</a>
+              <a href="/similar?chunk={{ hit.chunk_id }}">More like this</a>
+              <a href="/?q={{ q | q }}&mode={{ mode }}&book={{ hit.book_id }}">Only this book</a>
+            </p>
+          </div>
+        </li>
+      {% endfor %}
+      {% for book in result.books %}
+        <li class="hit book" data-open="/book/{{ book.book_id }}">
+          <a class="cover" href="/book/{{ book.book_id }}" tabindex="-1"><img src="/cover/{{ book.book_id }}" alt=""></a>
+          <div>
+            <h2><a href="/book/{{ book.book_id }}">{{ book.title }}</a>
+              {% if book.authors %}<span class="authors">{{ book.authors | join(", ") }}</span>{% endif %}</h2>
+            <p class="meta">
+              {% if book.matches %}<span>{{ book.matches }} matching passage{{ "s" if book.matches != 1 }}</span>{% endif %}
+              {{ m.status_badge(book.read_status) }}
+              <span class="fmt">{{ book.format }}</span>
+              {% for tag in tags.get(book.book_id, []) %}<a class="chip" href="{{ url_for_facets(selected + ['tag:' ~ tag]) }}">{{ tag }}</a>{% endfor %}
+            </p>
+            {% for hit in book.passages %}
+              <p class="snippet"><a class="loc" href="{{ m.open_url(hit, q) }}" {% if hit.format == "pdf" %}target="_blank" rel="noopener"{% endif %}>{{ m.location(hit) }}</a> {{ hit.snippet | hl }}</p>
+            {% endfor %}
+            {% if book.matches > book.passages | length %}
+              <p class="actions"><a href="/?q={{ q | q }}&mode={{ mode }}&book={{ book.book_id }}">All {{ book.matches }} passages in this book</a></p>
+            {% endif %}
+          </div>
+        </li>
+      {% endfor %}
+      </ol>
+
+      {% if p > 1 or has_more %}
+      <nav class="pager">
+        {% if p > 1 %}<a href="{{ url_for_facets(selected) }}&p={{ p - 1 }}">← Previous</a>{% endif %}
+        <span>Page {{ p }}</span>
+        {% if has_more %}<a href="{{ url_for_facets(selected) }}&p={{ p + 1 }}">Next →</a>{% endif %}
+      </nav>
+      {% endif %}
+      {% if result.not_embedded %}
+        <p class="footnote">{{ "{:,}".format(result.not_embedded) }} book{{ "s" if result.not_embedded != 1 }} not yet in the semantic index. <a href="/settings">Indexing status</a></p>
+      {% endif %}
+    {% endif %}
+  </section>
+</div>

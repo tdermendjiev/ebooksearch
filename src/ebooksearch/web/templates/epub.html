@@ -1,0 +1,21 @@
+{% extends "base.html" %}
+{% block title %}{{ book.title }}{% endblock %}
+{% block main %}
+<div class="epubview" data-book="{{ book.id }}">
+  <div class="epubbar">
+    <a class="back" href="/book/{{ book.id }}" title="Book details">{{ book.title }}</a>
+    <span class="spacer"></span>
+    {% if chapters | length > 1 %}
+    <select id="epub-chapter" aria-label="Chapter">
+      {% for index, title in chapters %}<option value="{{ index }}">{{ title }}</option>{% endfor %}
+    </select>
+    {% endif %}
+    <button type="button" id="epub-prev" title="Previous section (←)">←</button>
+    <span id="epub-pos" class="muted">1 / {{ count }}</span>
+    <button type="button" id="epub-next" title="Next section (→)">→</button>
+  </div>
+  <iframe id="epub-frame" title="{{ book.title }}" sandbox="allow-same-origin allow-popups allow-popups-to-escape-sandbox"></iframe>
+</div>
+<script id="epub-state" type="application/json">{{ state }}</script>
+<script src="/static/reader.js?v={{ version }}" defer></script>
+{% endblock %}

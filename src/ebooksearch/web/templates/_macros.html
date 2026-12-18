@@ -1,0 +1,50 @@
+{# Sidebar of facets with counts. Clicking a value toggles it. #}
+{% macro facet_sidebar(facets, selected, url_for_facets, order) %}
+<aside class="facets" aria-label="Filters">
+  {% if selected %}
+  <div class="chosen">
+    {% for key in selected %}
+      {% set rest = selected | reject("equalto", key) | list %}
+      <a class="chip on" href="{{ url_for_facets(rest) }}" title="Remove this filter">{{ key.replace(":", ": ", 1) }} ×</a>
+    {% endfor %}
+    <a class="clear" href="{{ url_for_facets([]) }}">Clear all</a>
+  </div>
+  {% endif %}
+  {% for name in order %}
+    {% set values = facets.get(name) or [] %}
+    {% if values | length > 1 or (values and name in ("status", "tag")) %}
+    <section>
+      <h3>{{ FACET_LABELS[name] }}</h3>
+      <ul>
+      {% for value, count in values %}
+        {% set key = facet_key(name, value) %}
+        {% if key in selected %}
+          <li><a class="on" href="{{ url_for_facets(selected | reject('equalto', key) | list) }}">{{ facet_label(name, value) }}<span>{{ count }}</span></a></li>
+        {% else %}
+          <li><a href="{{ url_for_facets(selected + [key]) }}">{{ facet_label(name, value) }}<span>{{ count }}</span></a></li>
+        {% endif %}
+      {% endfor %}
+      </ul>
+    </section>
+    {% endif %}
+  {% endfor %}
+</aside>
+{% endmacro %}
+
+{% macro status_badge(status) %}<span class="status {{ status }}">{{ STATUS_LABELS.get(status, status) }}</span>{% endmacro %}
+
+{% macro open_url(hit, q="") -%}
+  {%- if hit.format == "pdf" and hit.page -%}/file/{{ hit.book_id }}#page={{ hit.page }}
+  {%- elif hit.format == "epub" -%}/epub/{{ hit.book_id }}?chunk={{ hit.chunk_id }}{% if q %}&q={{ q | q }}{% endif %}
+  {%- else -%}/read/{{ hit.book_id }}?chunk={{ hit.chunk_id }}{% if q %}&q={{ q | q }}{% endif %}{%- endif -%}
+{%- endmacro %}
+
+{% macro location(hit) -%}
+  {%- if hit.page is not none %}p. {{ hit.page }}{% endif -%}
+  {%- if hit.chapter %}{% if hit.page is not none %} · {% endif %}{{ hit.chapter | truncate(70, true, "…") }}{% endif -%}
+  {%- if hit.page is none %}{% if hit.chapter %} · {% endif %}{{ (hit.position * 100) | round | int }}%{% endif -%}
+{%- endmacro %}
+
+{% macro why(matched) -%}
+  {{ {"both": "words + meaning", "keyword": "words", "semantic": "meaning"}[matched] }}
+{%- endmacro %}

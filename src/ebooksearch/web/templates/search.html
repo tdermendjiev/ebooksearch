@@ -1,0 +1,80 @@
+{% extends "base.html" %}
+{% block title %}{% if q %}{{ q }} · {% endif %}Library search{% endblock %}
+{% block main %}
+<form class="searchbar {% if not active %}home{% endif %}" action="/" method="get" id="searchform">
+  {% if not active %}<h1>Search inside {{ library_size }} books</h1>{% endif %}
+  <div class="box">
+    <input type="search" name="q" id="q" value="{{ q }}" autocomplete="off" spellcheck="false"
+           placeholder="Words, a &quot;phrase&quot;, or an idea you remember" {% if not active %}autofocus{% endif %}
+           aria-label="Search">
+    <button type="submit" class="primary">Search</button>
+    <span class="spinner" aria-hidden="true"></span>
+  </div>
+  <div class="options">
+    <div class="segmented" role="radiogroup" aria-label="Search mode">
+      {% for m, label, hint in [("hybrid", "Hybrid", "Words and meaning together"), ("keyword", "Keyword", "Exact words, phrases, AND/OR/NOT"), ("semantic", "Semantic", "Passages close in meaning, any language")] %}
+      <label title="{{ hint }}"><input type="radio" name="mode" value="{{ m }}" {% if mode == m %}checked{% endif %}><span>{{ label }}</span></label>
+      {% endfor %}
+    </div>
+    <div class="segmented" role="radiogroup" aria-label="Results view">
+      <label><input type="radio" name="view" value="passages" {% if view == "passages" %}checked{% endif %}><span>Passages</span></label>
+      <label><input type="radio" name="view" value="books" {% if view == "books" %}checked{% endif %}><span>Books</span></label>
+    </div>
+    {% if book_scope %}
+      <input type="hidden" name="book" value="{{ book_scope.id }}">
+      <span class="chip on">Inside: {{ book_scope.title | truncate(50, true, "…") }}
+        <a href="/?q={{ q | q }}&mode={{ mode }}&view={{ view }}" title="Search the whole library">×</a></span>
+    {% endif %}
+    {% for key in selected %}<input type="hidden" name="f" value="{{ key }}">{% endfor %}
+    <span class="hint"><kbd>/</kbd> search · <kbd>↑</kbd><kbd>↓</kbd> move · <kbd>Enter</kbd> open</span>
+  </div>
+</form>
+
+{% if active %}
+  <div id="results">{% include "_results.html" %}</div>
+{% else %}
+  <div class="home-lists">
+    {% if saved %}
+    <section>
+      <h2>Saved searches</h2>
+      <ul class="plain">
+        {% for s in saved %}
+        <li><a href="/?q={{ s.query | q }}&{{ s.params }}">{{ s.name }}</a>
+          <span class="muted">{{ s.query }}</span>
+          <button class="ghost small" data-delete-search="{{ s.id }}" title="Remove this saved search">Remove</button></li>
+        {% endfor %}
+      </ul>
+    </section>
+    {% endif %}
+    {% if recent %}
+    <section>
+      <h2>Recent searches</h2>
+      <ul class="plain">
+        {% for s in recent %}<li><a href="/?q={{ s.query | q }}&{{ s.params }}">{{ s.query }}</a></li>{% endfor %}
+      </ul>
+    </section>
+    {% endif %}
+    {% if shelf %}
+    <section>
+      <h2>Reading now</h2>
+      <div class="covers small">
+        {% for b in shelf %}
+        <a href="/book/{{ b.id }}" title="{{ b.title }}"><img src="/cover/{{ b.id }}" alt="" loading="lazy"><span>{{ b.title }}</span></a>
+        {% endfor %}
+      </div>
+    </section>
+    {% endif %}
+    <section class="syntax">
+      <h2>Query syntax</h2>
+      <dl>
+        <dt><code>"margin of safety"</code></dt><dd>exact phrase</dd>
+        <dt><code>inflation AND (wages OR prices) NOT gold</code></dt><dd>boolean logic; <code>-gold</code> also excludes</dd>
+        <dt><code>regress*</code></dt><dd>words starting with</dd>
+        <dt><code>NEAR(risk premium, 10)</code></dt><dd>words within 10 of each other</dd>
+        <dt><code>author:taleb tag:history status:unread</code></dt><dd>filters; also <code>title:</code> <code>format:</code> <code>lang:</code> <code>year:&gt;2000</code> <code>rating:&gt;=4</code></dd>
+      </dl>
+      <p class="muted">Exact syntax always uses keyword search. Plain words in Hybrid mode are also matched by meaning, across languages.</p>
+    </section>
+  </div>
+{% endif %}
+{% endblock %}

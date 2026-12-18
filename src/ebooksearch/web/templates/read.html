@@ -1,0 +1,23 @@
+{% extends "base.html" %}
+{% block title %}{{ book.title }}{% endblock %}
+{% block main %}
+<div class="narrow reader" data-book="{{ book.id }}">
+  <p class="crumbs"><a href="/book/{{ book.id }}">{{ book.title }}</a>
+    <span class="muted">· {{ (position * 100) | round | int }}% through</span></p>
+  <p class="actions">
+    {% if book.format == "epub" %}<a href="/epub/{{ book.id }}{% if passages %}?chunk={{ (passages | selectattr("is_target") | list or passages)[0].row.id }}&q={{ q | q }}{% endif %}">Read the whole book here</a>{% endif %}
+    <button type="button" class="link" data-open="file">Open the book in the reader</button>
+    <button type="button" class="link" data-open="folder">Show in folder</button>
+  </p>
+  {% if prev %}<p class="pager"><a href="/read/{{ book.id }}?chunk={{ prev }}&q={{ q | q }}">↑ Earlier</a></p>{% endif %}
+  {% for p in passages %}
+    <section class="passage {{ 'target' if p.is_target }}" {% if p.is_target %}id="target"{% endif %}>
+      {% if p.row.chapter and (loop.first or p.row.chapter != passages[loop.index0 - 1].row.chapter) %}<h2>{{ p.row.chapter }}</h2>{% endif %}
+      <p>{{ p.html }}</p>
+    </section>
+  {% else %}
+    <p class="empty">This book has no indexed text.</p>
+  {% endfor %}
+  {% if next %}<p class="pager"><a href="/read/{{ book.id }}?chunk={{ next }}&q={{ q | q }}">↓ Later</a></p>{% endif %}
+</div>
+{% endblock %}
