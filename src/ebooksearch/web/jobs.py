@@ -31,7 +31,7 @@ class IndexJob:
     def running(self) -> bool:
         return self._thread is not None and self._thread.is_alive()
 
-    def start(self, rebuild: bool = False) -> bool:
+    def start(self, rebuild: bool = False, ocr: bool = False) -> bool:
         with self._lock:
             if self.running:
                 return False
@@ -39,7 +39,7 @@ class IndexJob:
             self.state.update(phase="scanning", message="Looking for new and changed books", done=0, total=0,
                               rate=0.0, eta=0, current="", error=None)
             self._again = False
-            self._thread = threading.Thread(target=self._loop, args=(rebuild,), daemon=True, name="index-job")
+            self._thread = threading.Thread(target=self._loop, args=(rebuild, ocr), daemon=True, name="index-job")
             self._thread.start()
             return True
 
@@ -50,8 +50,8 @@ class IndexJob:
             if not self.running:  # it finished in between
                 self.start()
 
-    def _loop(self, rebuild: bool) -> None:
-        self._run(rebuild)
+    def _loop(self, rebuild: bool, ocr: bool) -> None:
+        self._run(rebuild, ocr)
         while self._again and not self._stop.is_set():
             self._again = False
             self.state.update(phase="scanning", message="Looking for new and changed books", done=0, total=0,
@@ -64,10 +64,35 @@ class IndexJob:
             self._stop.set()
             self.state["message"] = "Pausing after the current book…"
 
-    def _run(self, rebuild: bool) -> None:
+    def _read_scans(self, conn) -> str:
+        """OCR the scanned PDFs; the books it reads are then indexed like new ones."""
+        from .. import ocr
+
+        state = self.state
+        books = ocr.pending(conn, self.cfg)
+        if not books:
+            return "No scanned books are waiting for OCR. "
+        state.update(phase="ocr", message=f"Reading {len(books)} scanned books (OCR)", unit="pages")
+
+        def on_pages(s, path):
+            rate = s.pages / s.seconds if s.seconds else 0
+            state.update(done=s.pages, total=s.total_pages, current=path, rate=0,
+                         eta=int((s.total_pages - s.pages) / rate) if rate else 0,
+                         message=f"Reading scanned books (OCR): {s.books} of {s.total_books} done")
+
+        stats = ocr.run(conn, self.cfg, books, on_pages, should_stop=self._stop.is_set,
+                        say=lambda line: state.update(message=line))
+        state.update(done=0, total=0, eta=0, current="")
+        line = f"OCR: read {stats.pages:,} pages of {stats.books} scanned books"
+        if stats.errors:
+            line += f"; {len(stats.errors)} could not be read ({stats.errors[0]})"
+        return line + ". "
+
+    def _run(self, rebuild: bool, ocr: bool = False) -> None:
         state = self.state
         try:
             conn = connect(self.cfg.db_path)
+            ocr_line = self._read_scans(conn) if ocr else ""
             if rebuild:
                 state["message"] = "Wiping the text index (catalogue is kept)"
                 reset_index(conn)
@@ -85,7 +110,7 @@ class IndexJob:
             state.update(phase="extracting", message=f"Reading books ({scan_line})", unit="books")
             result = index_pending(conn, self.cfg, on_book, should_stop=self._stop.is_set)
             finish_index(conn, result.chunks)
-            summary = f"Scan: {scan_line}. Indexed {result.indexed} books"
+            summary = f"{ocr_line}Scan: {scan_line}. Indexed {result.indexed} books"
             if result.failed or result.needs_ocr:
                 summary += f" ({result.failed} failed, {result.needs_ocr} need OCR)"
 

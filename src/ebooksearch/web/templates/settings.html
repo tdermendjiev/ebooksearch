@@ -54,6 +54,13 @@
 
   <section>
     <h2>Indexing problems <span class="muted">({{ problems | length }})</span></h2>
+    {% if ocr_waiting %}
+      <p>{{ ocr_waiting }} scanned PDF{{ "s have" if ocr_waiting != 1 else " has" }} no text to search. OCR reads the
+        page images and makes them searchable. It takes roughly a second per page on each processor core, and the
+        first run downloads language data for: {{ cfg.ocr_languages | join(", ") }}
+        (<code>ocr_languages</code> in the config file).</p>
+      <p class="buttons"><button type="button" data-index="ocr" id="btn-ocr">Read scanned books (OCR)</button></p>
+    {% endif %}
     {% if problems %}
     <table class="books">
       <thead><tr><th>Book</th><th>Problem</th></tr></thead>

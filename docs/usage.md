@@ -66,7 +66,8 @@ The book keeps its own typography and follows the app's light or dark theme.
 - **Indexing:** scan and index now, pause, or rebuild the index. Progress, speed and
   remaining time are shown while it runs.
 - **Library folders:** add or remove folders, and set patterns to exclude.
-- **Indexing problems:** books that could not be indexed, with the reason for each.
+- **Indexing problems:** books that could not be indexed, with the reason for each, and a
+  button to read scanned PDFs with OCR.
 - **Backup:** when the last backup ran and where it went, and a button to back up now.
 - **Export:** the catalogue with all your metadata as CSV or JSON.
 
@@ -115,6 +116,7 @@ Every command accepts `--data-dir PATH` before the command name.
 | `ebooksearch status` | Counts, index size, what is embedded. |
 | `ebooksearch problems` | Books that could not be indexed, with reasons. |
 | `ebooksearch rebuild` | Re-read and re-embed every book. Your metadata is kept. |
+| `ebooksearch ocr` | Read scanned PDFs so they become searchable, then index and embed them. Options: `--languages eng,bul`, `--redo`, `--book ID`, `--workers N`, `--no-embed`. See [Scanned PDFs](#scanned-pdfs-ocr). |
 | `ebooksearch backup` | Snapshot your metadata, and copy it and the books to the configured remote. Options: `--no-upload`, `--no-books`. See [Backup and restore](backup.md). |
 | `ebooksearch restore [FILE]` | Put the metadata from a snapshot back onto the library's books. |
 | `ebooksearch bench` | Embedding speed and query latency on your library. |
@@ -129,10 +131,32 @@ Run them through uv from the project folder: `uv run ebooksearch status`.
 | PDF with a text layer | Indexed, with page numbers |
 | EPUB (files, and unpacked `.epub` folders as Apple Books stores them) | Indexed, with chapters |
 | TXT, Markdown, HTML | Indexed |
-| Scanned PDFs without a text layer | Listed as "needs OCR"; not searchable yet |
+| Scanned PDFs without a text layer | Listed as "needs OCR" until you run OCR; then indexed, with page numbers |
 | MOBI, AZW3, FB2, DJVU, DOCX, RTF | Listed in the catalogue; text not indexed yet |
 | CBZ, CBR | Listed only |
 | DRM-protected files | Listed and marked; never indexed |
+
+## Scanned PDFs (OCR)
+
+A PDF made of page images, or one whose text layer is unreadable, is listed as "needs
+OCR". Run `ebooksearch ocr`, or press **Read scanned books (OCR)** under Indexing problems
+in Settings, to read the page images with Tesseract. The books are then indexed and
+embedded like any other, and hits open at the right page.
+
+- **Languages.** Set the languages your scanned books are in with `ocr_languages` in the
+  [configuration](configuration.md), as Tesseract codes: `ocr_languages = ["eng", "bul", "fra"]`.
+  With more than one, the language of each book is worked out from a few sample pages.
+  A book read with the wrong language comes out as nonsense; fix the setting and run
+  `ebooksearch ocr --redo --book ID`.
+- **Language data.** Tesseract itself is built into PyMuPDF, so nothing has to be
+  installed. If the system has no Tesseract language data, the files (a few MB per
+  language) are downloaded once into the data folder.
+- **Speed.** Roughly one to four seconds per page per processor core. All cores are used.
+- **It is done once.** The text is saved in the data folder, so `rebuild` does not repeat
+  the OCR. Use `--redo` to read books again.
+- **Quality.** Clean scans of printed text read well. Formulas, diagrams, handwriting
+  and tables do not. A book where OCR finds no text stays listed as "needs OCR" and is
+  not tried again unless you use `--redo`.
 
 ## Things worth knowing
 

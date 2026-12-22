@@ -67,6 +67,8 @@ uv run ebooksearch eval eval/sample-queries.tsv
 | Vectors | `~/.local/share/ebooksearch/vectors/` | Yes; `ebooksearch embed` recreates them |
 | Embedding model | `~/.local/share/ebooksearch/models/` | Yes; it is downloaded again when needed |
 | Covers | `~/.local/share/ebooksearch/covers/` | Yes; they are regenerated |
+| Text read from scanned PDFs | `~/.local/share/ebooksearch/ocr/` | Yes, but `ebooksearch ocr` then has to read those books again, which is slow |
+| OCR language data | `~/.local/share/ebooksearch/tessdata/` | Yes; it is downloaded again when needed |
 | Metadata snapshots | `~/.local/share/ebooksearch/backups/` | They are your backups; see [Backup and restore](backup.md) |
 | Settings | `~/.config/ebooksearch/config.toml` | Optional file; see [Configuration](configuration.md) |
 
@@ -88,7 +90,8 @@ uv run ebooksearch bench
 ## Running offline
 
 Once the model has been downloaded, the app sets Hugging Face's offline mode itself and
-makes no network requests, unless you configure cloud [backups](backup.md). To move an installation to a machine with no internet access,
+makes no network requests, unless you configure cloud [backups](backup.md) or run OCR
+without its language data in place (see [Usage](usage.md#scanned-pdfs-ocr)). To move an installation to a machine with no internet access,
 copy the `models/` folder from the data folder of a machine that has it.
 
 ## Updating

@@ -18,6 +18,8 @@ likely to be done.
 - **Private-network access.** Opt-in listening on extra addresses, for use over a VPN.
 - **Backups.** Daily metadata snapshots, restore by content hash, and an optional copy
   of metadata and books to cloud storage through rclone.
+- **OCR for scanned PDFs.** Tesseract through PyMuPDF, one language per book, text saved
+  so it is done once.
 
 ## Next
 
@@ -31,7 +33,7 @@ likely to be done.
 
 ## Later
 
-- **OCR** for scanned PDFs, which are currently detected and listed but unsearchable.
+- **Better OCR.** An optional GPU model for poor scans, formulas and tables.
 - **A reranker.** An optional cross-encoder pass over the top results.
 - **Stemming per language** in the keyword index.
 - **A smaller index.** Options include fewer vector dimensions, product quantisation at

@@ -60,7 +60,35 @@ def _dehyphenator(raw_blocks: list[str]):
     return lambda raw: _LINE_HYPHEN.sub(join, raw)
 
 
-def extract_pdf(path: str) -> Extracted:
+def text_flags() -> int:
+    import pymupdf
+
+    return pymupdf.TEXT_DEHYPHENATE | pymupdf.TEXT_MEDIABOX_CLIP
+
+
+def page_blocks(page, textpage=None) -> list[tuple[str, bool]]:
+    """A page's text blocks as (raw text, sits in the top or bottom margin)."""
+    height = page.rect.height or 1.0
+    return [
+        (text, y1 <= height * _MARGIN or y0 >= height * (1 - _MARGIN))
+        for x0, y0, x1, y1, text, _no, kind in page.get_text("blocks", flags=text_flags(), textpage=textpage)
+        if kind == 0
+    ]
+
+
+def _load_ocr(ocr_path: str) -> list:
+    """Pages read by `ebooksearch ocr`: per page a list of [text, in_margin], or None to keep the page's own text."""
+    import gzip
+    import json
+
+    try:
+        with gzip.open(ocr_path, "rt", encoding="utf-8") as fh:
+            return json.load(fh)["pages"]
+    except (OSError, ValueError, KeyError) as exc:
+        raise ExtractionError(f"cannot read the saved OCR text: {exc}") from exc
+
+
+def extract_pdf(path: str, ocr_path: str | None = None) -> Extracted:
     import pymupdf
 
     pymupdf.TOOLS.mupdf_display_errors(False)
@@ -92,16 +120,14 @@ def extract_pdf(path: str) -> Extracted:
             pass
         toc.sort(key=lambda t: t[0])
 
-        flags = pymupdf.TEXT_DEHYPHENATE | pymupdf.TEXT_MEDIABOX_CLIP
+        ocr_pages = _load_ocr(ocr_path) if ocr_path else []
         raw_pages: list[tuple[list[tuple[str, bool]], bool]] = []  # per page: ([(raw, near_edge)], has_images)
-        for page in doc:
-            height = page.rect.height or 1.0
-            raw_blocks = [
-                (text, y1 <= height * _MARGIN or y0 >= height * (1 - _MARGIN))
-                for x0, y0, x1, y1, text, _no, kind in page.get_text("blocks", flags=flags)
-                if kind == 0
-            ]
-            raw_pages.append((raw_blocks, bool(page.get_images())))
+        for number, page in enumerate(doc):
+            read = ocr_pages[number] if number < len(ocr_pages) else None
+            if read is not None:
+                raw_pages.append(([(text, bool(edge)) for text, edge in read], False))
+            else:
+                raw_pages.append((page_blocks(page), bool(page.get_images())))
 
     all_raw = [raw for blocks, _ in raw_pages for raw, _ in blocks]
     raw_chars = sum(len(raw) - raw.count(" ") - raw.count("\n") for raw in all_raw)
@@ -166,7 +192,11 @@ def extract_pdf(path: str) -> Extracted:
 
     out = Extracted(meta=meta, segments=segments, pages=n_pages)
     total_chars = sum(len(s.text) for s in segments)
-    if n_pages and (textless_with_images > n_pages / 2 or (total_chars < 200 and textless_with_images)):
+    if ocr_path:
+        if total_chars < 200:
+            out.status = "needs_ocr"
+            out.error = "OCR found no readable text (the pages may be pictures, or in a language that is not set up)"
+    elif n_pages and (textless_with_images > n_pages / 2 or (total_chars < 200 and textless_with_images)):
         out.status = "needs_ocr"
         out.error = f"{textless_with_images} of {n_pages} pages are scans without a text layer"
     elif n_pages >= 3 and total_chars < 100 * n_pages:

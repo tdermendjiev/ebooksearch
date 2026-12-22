@@ -36,6 +36,7 @@ are described in [Backup and restore](backup.md).
 | `skip_extensions` | `[]` | Extensions to ignore, for example `[".txt", ".md", ".html"]` when a folder mixes books with notes. |
 | `chunk_min_tokens`, `chunk_max_tokens` | `300`, `500` | Size of the passages books are cut into. |
 | `chunk_overlap` | `0.15` | Share of each passage repeated at the start of the next. |
+| `ocr_languages` | `["eng"]` | Languages of your scanned PDFs, as Tesseract codes, for example `["eng", "bul", "fra"]`. See [Scanned PDFs](usage.md#scanned-pdfs-ocr). |
 
 Changing the chunk settings only affects books indexed afterwards; run
 `ebooksearch rebuild` to apply them to the whole library.

@@ -77,6 +77,9 @@ class Config:
     backup_remote: str = ""
     backup_books: bool = True  # also copy the book files to the remote
     rclone_path: str = "rclone"
+    # OCR for scanned PDFs: Tesseract language codes of the languages your scanned books are in,
+    # e.g. ["eng", "bul", "fra"]. The language data is downloaded once to <data_dir>/tessdata.
+    ocr_languages: list[str] = field(default_factory=lambda: ["eng"])
     # Extensions (with dot) to treat as books; plain text / markdown / html are
     # noisy in mixed folders, so they can be switched off here.
     skip_extensions: list[str] = field(default_factory=list)
@@ -89,6 +92,10 @@ class Config:
     def allowed_hosts(self) -> set[str]:
         extra = {h.lower().rstrip(".") for h in [*self.also_listen, *self.host_names]}
         return {"127.0.0.1", "localhost", "::1", self.host} | extra
+
+    @property
+    def ocr_dir(self) -> Path:
+        return self.data_dir / "ocr"
 
     @property
     def vectors_dir(self) -> Path:

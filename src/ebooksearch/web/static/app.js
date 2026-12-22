@@ -338,6 +338,7 @@
         : "";
       $("#btn-start").disabled = data.running; $("#btn-rebuild").disabled = data.running;
       $("#btn-pause").disabled = !data.running;
+      if ($("#btn-ocr")) $("#btn-ocr").disabled = data.running;
       if (wasRunning && !data.running) location.reload();  // refresh counts and the problems list
       wasRunning = data.running;
     }

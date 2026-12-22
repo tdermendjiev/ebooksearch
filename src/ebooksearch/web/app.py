@@ -37,7 +37,7 @@ from ..search import (
 from ..extract.base import ExtractionError
 from . import epubview, uploads
 from .covers import make_cover, placeholder_svg
-from .. import backup
+from .. import backup, ocr
 from .jobs import BackupJob, IndexJob
 
 HERE = Path(__file__).parent
@@ -535,7 +535,7 @@ def create_app(cfg: Config) -> FastAPI:
             if cfg.vectors_dir.exists() else 0
         return page(request, "settings.html", roots=roots, problems=problems, summary=index_summary(), cfg=cfg,
                     backup=backup_summary(), backup_dir=str(backup.backups_dir(cfg)),
-                    rclone=backup.find_rclone(cfg),
+                    rclone=backup.find_rclone(cfg), ocr_waiting=len(ocr.pending(conn, cfg)),
                     db_size=db_size, vec_size=vec_size,
                     library_bytes=conn.execute(
                         "SELECT coalesce(sum(size),0) FROM books WHERE deleted_at IS NULL").fetchone()[0])
@@ -551,6 +551,8 @@ def create_app(cfg: Config) -> FastAPI:
             job.start()
         elif action == "rebuild":
             job.start(rebuild=True)
+        elif action == "ocr":
+            job.start(ocr=True)
         elif action == "pause":
             job.pause()
         else:

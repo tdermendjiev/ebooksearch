@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.5.0
+
+- OCR for scanned PDFs: `ebooksearch ocr` and a button in Settings read the books listed
+  as "needs OCR" with Tesseract (built into PyMuPDF), in the languages set with
+  `ocr_languages`. The text is saved per book, so a rebuild does not repeat it.
+
 ## 0.4.0
 
 - Backups: a daily snapshot of all personal metadata, `ebooksearch backup` and

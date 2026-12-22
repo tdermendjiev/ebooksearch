@@ -43,6 +43,7 @@ flowchart LR
 | `vectors.py` | The LanceDB store and the embedding loop |
 | `search.py` | Query parser, keyword and semantic search, fusion, snippets |
 | `catalog.py` | Metadata editing, tags, facets, bulk edits |
+| `ocr.py` | Reads scanned PDFs with Tesseract and saves the text per book |
 | `backup.py` | Metadata snapshots, restore, and the optional rclone upload |
 | `cli.py` | The `ebooksearch` command |
 | `web/app.py` | FastAPI routes and server-rendered pages |
@@ -86,6 +87,11 @@ the web server's threads or GPU state.
 - Blocks are merged when the PDF stores one line per block.
 - Pages with images but no text, or text that is mostly unreadable glyphs (a broken
   font mapping), mark the book as **needs OCR** instead of indexing garbage.
+- OCR is a separate, explicit step. `ocr.py` renders each page without a usable text
+  layer at 300 dpi, reads it with the Tesseract built into PyMuPDF, a few pages per
+  worker process, and saves the text blocks per book under `ocr/<content hash>.json.gz`.
+  The extractor then uses those blocks in place of the page's own, so OCR text goes
+  through the same header removal, dehyphenation and chunking, and a rebuild reuses it.
 - Chapter titles come from the PDF's outline when it has one.
 
 **EPUB** is read from the zip or the unpacked folder: metadata from the OPF package,
@@ -200,7 +206,8 @@ background thread, one job at a time, and the page polls its progress.
 
 ## Known limitations
 
-- No OCR: scanned PDFs are detected and listed but not searchable.
+- OCR reads printed text only; formulas, diagrams and tables in scanned books come out
+  badly or not at all.
 - The keyword index does no stemming, so `invest` does not match `investing` unless you
   write `invest*`. Semantic search covers much of this gap.
 - The index is larger than planned: about a third of the library's size, half of it

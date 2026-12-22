@@ -160,6 +160,45 @@ def cmd_rebuild(args, cfg: Config) -> int:
     return _run_embed(conn, cfg) if code == 0 else code
 
 
+def cmd_ocr(args, cfg: Config) -> int:
+    from . import ocr
+
+    conn = connect(cfg.db_path)
+    books = ocr.pending(conn, cfg, redo=args.redo, book_ids=args.book)
+    if not books:
+        print("OCR: no scanned books are waiting. (--redo reads the ones already done again.)")
+        return 0
+    languages = [code.strip() for code in args.languages.split(",") if code.strip()] if args.languages else None
+    progress = _Progress()
+
+    def show(stats, path: str) -> None:
+        rate = stats.pages / stats.seconds if stats.seconds else 0
+        remaining = (stats.total_pages - stats.pages) / rate if rate else 0
+        progress.line(
+            f"OCR [{stats.books}/{stats.total_books} books] {stats.pages:,}/{stats.total_pages:,} pages  "
+            f"{rate:.1f} pages/s  ETA {_eta(remaining)}  {os.path.basename(path)}",
+            force=stats.pages == stats.total_pages)
+
+    print(f"OCR: {len(books)} scanned books, languages: {', '.join(languages or cfg.ocr_languages)}", file=sys.stderr)
+    try:
+        stats = ocr.run(conn, cfg, books, show, languages=languages,
+                        say=lambda line: print(f"  {line}", file=sys.stderr, flush=True))
+    except ocr.OcrError as exc:
+        print(f"OCR cannot run: {exc}", file=sys.stderr)
+        return 1
+    progress.clear()
+    print(f"OCR: read {stats.pages:,} pages of {stats.books} books in {_eta(stats.seconds)}"
+          + (f"; {stats.failed_pages} pages could not be read" if stats.failed_pages else ""))
+    for line in stats.errors:
+        print(f"  failed: {line}", file=sys.stderr)
+    if stats.interrupted:
+        print("Interrupted. Run `ebooksearch ocr` to continue with the books that are left.")
+    code = _run_index(conn, cfg)  # the books that were read are now searchable by keyword
+    if code == 0 and not args.no_embed:
+        code = _run_embed(conn, cfg)
+    return 130 if stats.interrupted else code or (1 if stats.errors else 0)
+
+
 def cmd_backup(args, cfg: Config) -> int:
     from . import backup
 
@@ -518,6 +557,13 @@ def main(argv: list[str] | None = None) -> int:
     p.set_defaults(func=cmd_status)
     p = sub.add_parser("problems", help="books that could not be indexed, with reasons")
     p.set_defaults(func=cmd_problems)
+    p = sub.add_parser("ocr", help="read scanned PDFs (the ones listed as 'needs OCR') so they become searchable")
+    p.add_argument("--languages", metavar="CODES", help="Tesseract codes, e.g. eng,bul (default: ocr_languages)")
+    p.add_argument("--redo", action="store_true", help="also read again the books that were already done")
+    p.add_argument("--book", type=int, action="append", metavar="ID", help="only this book (repeatable)")
+    p.add_argument("--workers", type=int, help="parallel OCR processes")
+    p.add_argument("--no-embed", action="store_true", help="keyword index only, skip the embedding phase")
+    p.set_defaults(func=cmd_ocr)
     p = sub.add_parser("backup", help="snapshot your metadata, and copy it and the books to backup_remote if set")
     p.add_argument("--no-upload", action="store_true", help="write the snapshot on this machine only")
     p.add_argument("--no-books", action="store_true", help="upload the metadata snapshots but not the book files")

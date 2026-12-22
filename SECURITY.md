@@ -25,7 +25,9 @@ accounts**. Anyone who can send requests to it can:
 - Uploads accept only known book formats, are size-limited, and never overwrite an
   existing file.
 - The app makes no network requests apart from the one-time model download, unless you
-  turn on cloud backups.
+  turn on cloud backups. Running OCR downloads Tesseract language data once from
+  `github.com/tesseract-ocr/tessdata_fast` if the system has none; no book content is sent
+  anywhere.
 
 ## If you expose it to other devices
 

@@ -335,7 +335,8 @@ def index_pending(
     from pebble import ProcessExpired, ProcessPool
 
     pending = conn.execute(
-        "SELECT b.id, b.format, (SELECT path FROM files f WHERE f.book_id=b.id ORDER BY f.id LIMIT 1) AS path"
+        "SELECT b.id, b.format, b.hash,"
+        " (SELECT path FROM files f WHERE f.book_id=b.id ORDER BY f.id LIMIT 1) AS path"
         " FROM books b WHERE b.index_status='pending' AND b.deleted_at IS NULL ORDER BY b.size"
     ).fetchall()
     pending = [r for r in pending if r["path"]]
@@ -365,8 +366,12 @@ def index_pending(
                 row = next(queue, None)
                 if row is None:
                     break
-                future = pool.schedule(process_file, args=(row["path"], row["format"], opts),
-                                       timeout=cfg.file_timeout)
+                # A scanned PDF that has been through OCR is indexed from the saved text.
+                ocr_path = cfg.ocr_dir / f"{row['hash']}.json.gz" if row["format"] == "pdf" else None
+                future = pool.schedule(
+                    process_file, timeout=cfg.file_timeout,
+                    args=(row["path"], row["format"], opts, str(ocr_path) if ocr_path and ocr_path.is_file() else None),
+                )
                 in_flight[future] = row
             if not in_flight:
                 break

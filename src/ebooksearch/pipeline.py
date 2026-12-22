@@ -34,10 +34,11 @@ def _weak_pdf_title(title: str, name_title: str) -> bool:
     return not (set(re.findall(r"[^\W\d_]{4,}", title.casefold())) & name_words)
 
 
-def process_file(path: str, fmt: str, opts: dict) -> dict:
-    """Runs in a worker. Never raises for a bad book: returns status 'failed' instead."""
+def process_file(path: str, fmt: str, opts: dict, ocr_path: str | None = None) -> dict:
+    """Runs in a worker. Never raises for a bad book: returns status 'failed' instead.
+    ocr_path: saved OCR text for a scanned PDF, used in place of its missing text layer."""
     try:
-        extracted = extract(path, fmt, opts.get("max_text_file_mb", 64))
+        extracted = extract(path, fmt, opts.get("max_text_file_mb", 64), ocr_path)
     except ExtractionError as exc:
         return {"status": "failed", "error": str(exc)}
     except MemoryError:
