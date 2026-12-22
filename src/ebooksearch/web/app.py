@@ -37,7 +37,8 @@ from ..search import (
 from ..extract.base import ExtractionError
 from . import epubview, uploads
 from .covers import make_cover, placeholder_svg
-from .jobs import IndexJob
+from .. import backup
+from .jobs import BackupJob, IndexJob
 
 HERE = Path(__file__).parent
 PAGE_SIZE = 20
@@ -141,6 +142,7 @@ def create_app(cfg: Config) -> FastAPI:
 
     job = IndexJob(cfg, get_semantic, lambda: sem_state["error"])
     app.state.job, app.state.get_semantic, app.state.cfg = job, get_semantic, cfg
+    backups = app.state.backups = BackupJob(cfg)
 
     # Start loading the model in the background if there is a semantic index.
     threading.Thread(target=get_semantic, daemon=True).start()
@@ -498,6 +500,7 @@ def create_app(cfg: Config) -> FastAPI:
         out.parent.mkdir(parents=True, exist_ok=True)
         out.write_bytes(pix.tobytes("jpeg", jpg_quality=85))
         out.with_suffix(".none").unlink(missing_ok=True)
+        out.with_suffix(".custom").touch()  # a cover you chose is part of your metadata backup
         return {"ok": True}
 
     # ----------------------------------------------------------- settings ----
@@ -531,6 +534,8 @@ def create_app(cfg: Config) -> FastAPI:
         vec_size = sum(f.stat().st_size for f in cfg.vectors_dir.rglob("*") if f.is_file()) \
             if cfg.vectors_dir.exists() else 0
         return page(request, "settings.html", roots=roots, problems=problems, summary=index_summary(), cfg=cfg,
+                    backup=backup_summary(), backup_dir=str(backup.backups_dir(cfg)),
+                    rclone=backup.find_rclone(cfg),
                     db_size=db_size, vec_size=vec_size,
                     library_bytes=conn.execute(
                         "SELECT coalesce(sum(size),0) FROM books WHERE deleted_at IS NULL").fetchone()[0])
@@ -551,6 +556,21 @@ def create_app(cfg: Config) -> FastAPI:
         else:
             raise HTTPException(400, "Unknown action.")
         return index_summary()
+
+    def backup_summary() -> dict:
+        info = backup.last(db())
+        return {"running": backups.running, "message": backups.state["message"], "error": backups.state["error"],
+                "last": info["at"], "last_result": info["result"], "last_ok": info["ok"],
+                "remote": cfg.backup_remote, "books": cfg.backup_books, "snapshots": len(backup.list_snapshots(cfg))}
+
+    @app.get("/api/backup")
+    def backup_state():
+        return backup_summary()
+
+    @app.post("/api/backup")
+    def backup_now():
+        backups.start()
+        return backup_summary()
 
     @app.post("/api/upload")
     async def upload_book(request: Request, name: str = ""):

@@ -126,3 +126,64 @@ class IndexJob:
         except Exception as exc:  # shown in the UI instead of dying silently
             traceback.print_exc()
             state.update(phase="idle", error=f"{type(exc).__name__}: {exc}", message="Indexing stopped with an error")
+
+
+class BackupJob:
+    """Runs a backup in the background: when asked, and once per interval while the app is up."""
+
+    def __init__(self, cfg: Config):
+        self.cfg = cfg
+        self._thread: threading.Thread | None = None
+        self._lock = threading.Lock()
+        self.state: dict = {"running": False, "message": "", "error": None}
+
+    @property
+    def running(self) -> bool:
+        return self._thread is not None and self._thread.is_alive()
+
+    def start(self) -> bool:
+        with self._lock:
+            if self.running:
+                return False
+            self.state.update(running=True, message="Saving a snapshot of your metadata", error=None)
+            self._thread = threading.Thread(target=self._run, daemon=True, name="backup-job")
+            self._thread.start()
+            return True
+
+    def _run(self) -> None:
+        from .. import backup
+
+        try:
+            conn = connect(self.cfg.db_path)
+            try:
+                summary = backup.run(conn, self.cfg, progress=lambda line: self.state.update(message=line))
+            finally:
+                conn.close()
+            self.state.update(running=False, message=summary)
+        except Exception as exc:  # shown on the Settings page
+            if not isinstance(exc, backup.BackupError):
+                traceback.print_exc()
+            self.state.update(running=False, error=str(exc), message="The backup did not finish")
+
+    def watch(self) -> None:
+        """Start the daily check. It waits a minute first, so a quick restart does not trigger a backup."""
+        if self.cfg.backup_interval_hours <= 0:
+            return
+
+        def loop() -> None:
+            from .. import backup
+
+            time.sleep(60)
+            while True:
+                try:
+                    conn = connect(self.cfg.db_path)
+                    due = time.time() - backup.last(conn)["ts"] >= self.cfg.backup_interval_hours * 3600
+                    has_books = conn.execute("SELECT 1 FROM books LIMIT 1").fetchone() is not None
+                    conn.close()
+                    if due and has_books:
+                        self.start()
+                except Exception:
+                    traceback.print_exc()
+                time.sleep(600)
+
+        threading.Thread(target=loop, daemon=True, name="backup-watch").start()

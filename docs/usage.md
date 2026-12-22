@@ -67,6 +67,7 @@ The book keeps its own typography and follows the app's light or dark theme.
   remaining time are shown while it runs.
 - **Library folders:** add or remove folders, and set patterns to exclude.
 - **Indexing problems:** books that could not be indexed, with the reason for each.
+- **Backup:** when the last backup ran and where it went, and a button to back up now.
 - **Export:** the catalogue with all your metadata as CSV or JSON.
 
 ## Query syntax
@@ -114,6 +115,8 @@ Every command accepts `--data-dir PATH` before the command name.
 | `ebooksearch status` | Counts, index size, what is embedded. |
 | `ebooksearch problems` | Books that could not be indexed, with reasons. |
 | `ebooksearch rebuild` | Re-read and re-embed every book. Your metadata is kept. |
+| `ebooksearch backup` | Snapshot your metadata, and copy it and the books to the configured remote. Options: `--no-upload`, `--no-books`. See [Backup and restore](backup.md). |
+| `ebooksearch restore [FILE]` | Put the metadata from a snapshot back onto the library's books. |
 | `ebooksearch bench` | Embedding speed and query latency on your library. |
 | `ebooksearch eval FILE` | Score a set of test queries. See [Evaluation](evaluation.md). |
 

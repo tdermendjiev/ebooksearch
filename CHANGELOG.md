@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.4.0
+
+- Backups: a daily snapshot of all personal metadata, `ebooksearch backup` and
+  `ebooksearch restore`, a Backup section in Settings, and an optional copy of metadata
+  and books to any rclone destination (`backup_remote`).
+
 ## 0.3.2
 
 First public version.

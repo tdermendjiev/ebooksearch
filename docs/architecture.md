@@ -43,9 +43,10 @@ flowchart LR
 | `vectors.py` | The LanceDB store and the embedding loop |
 | `search.py` | Query parser, keyword and semantic search, fusion, snippets |
 | `catalog.py` | Metadata editing, tags, facets, bulk edits |
+| `backup.py` | Metadata snapshots, restore, and the optional rclone upload |
 | `cli.py` | The `ebooksearch` command |
 | `web/app.py` | FastAPI routes and server-rendered pages |
-| `web/jobs.py` | The background indexing job behind the Settings page |
+| `web/jobs.py` | The background indexing and backup jobs behind the Settings page |
 | `web/epubview.py` | Serves an EPUB to the browser, file by file |
 | `web/uploads.py` | Receives uploaded books |
 | `web/covers.py` | Cover thumbnails |
@@ -160,6 +161,14 @@ publisher, ISBN, series) and personal metadata (tags, read status, rating, notes
 dates). When you edit a field, its name is added to the book's list of locked fields,
 and the indexer never overwrites a locked field. Rebuilding the index drops and
 recreates only the passage tables, so personal metadata survives.
+
+## Backups
+
+A snapshot is one gzipped JSON file holding, for every book, its content hash and all
+catalogue fields, authors, tags and locked fields, plus saved searches and replaced
+covers. Because books are keyed by hash, a snapshot restores onto any index built from
+the same files, wherever they now live. Uploading is delegated to rclone, so the app
+holds no cloud credentials; it runs `rclone copy`, which never deletes on the remote.
 
 ## The web app
 

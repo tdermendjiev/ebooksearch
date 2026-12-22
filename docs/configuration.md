@@ -21,6 +21,11 @@ workers = 8
 | `max_upload_mb` | `1024` | Largest file accepted as an upload. |
 | `deleted_retention_days` | `30` | How long the metadata of a book that vanished from disk is kept. |
 
+### Backup
+
+`backup_interval_hours`, `backup_keep`, `backup_remote`, `backup_books` and `rclone_path`
+are described in [Backup and restore](backup.md).
+
 ### Indexing
 
 | Key | Default | Meaning |

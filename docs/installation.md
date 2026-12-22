@@ -67,6 +67,7 @@ uv run ebooksearch eval eval/sample-queries.tsv
 | Vectors | `~/.local/share/ebooksearch/vectors/` | Yes; `ebooksearch embed` recreates them |
 | Embedding model | `~/.local/share/ebooksearch/models/` | Yes; it is downloaded again when needed |
 | Covers | `~/.local/share/ebooksearch/covers/` | Yes; they are regenerated |
+| Metadata snapshots | `~/.local/share/ebooksearch/backups/` | They are your backups; see [Backup and restore](backup.md) |
 | Settings | `~/.config/ebooksearch/config.toml` | Optional file; see [Configuration](configuration.md) |
 
 Use `--data-dir PATH` or the `EBOOKSEARCH_DATA_DIR` environment variable to keep the
@@ -87,7 +88,7 @@ uv run ebooksearch bench
 ## Running offline
 
 Once the model has been downloaded, the app sets Hugging Face's offline mode itself and
-makes no network requests. To move an installation to a machine with no internet access,
+makes no network requests, unless you configure cloud [backups](backup.md). To move an installation to a machine with no internet access,
 copy the `models/` folder from the data folder of a machine that has it.
 
 ## Updating

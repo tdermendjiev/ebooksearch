@@ -24,7 +24,8 @@ accounts**. Anyone who can send requests to it can:
 - Extraction runs in separate worker processes with a time limit per book.
 - Uploads accept only known book formats, are size-limited, and never overwrite an
   existing file.
-- The app makes no network requests apart from the one-time model download.
+- The app makes no network requests apart from the one-time model download, unless you
+  turn on cloud backups.
 
 ## If you expose it to other devices
 
@@ -32,6 +33,13 @@ Setting `also_listen` (see [Configuration](docs/configuration.md)) makes the app
 reachable from other machines. Do this only on a network where you trust every device,
 such as your own VPN. **Never expose it to the public internet**, directly or through a
 reverse proxy without authentication in front of it.
+
+## Cloud backups
+
+Setting `backup_remote` uploads your metadata, and by default your book files, to the
+storage you name, through rclone. They are uploaded unencrypted unless the destination
+is an rclone crypt remote. The credentials live in rclone's own configuration, not in
+ebooksearch. See [Backup and restore](docs/backup.md).
 
 ## What is out of scope
 

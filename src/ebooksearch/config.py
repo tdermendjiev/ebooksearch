@@ -69,6 +69,14 @@ class Config:
     # Books added from the browser. Empty = an `uploads` folder inside the first library folder.
     upload_dir: str = ""
     max_upload_mb: int = 1024
+    # Backups. A snapshot of your metadata is written to <data_dir>/backups at most once per
+    # interval while the web app runs (0 = only when asked). Nothing is uploaded unless
+    # backup_remote names an rclone destination, e.g. "pcloud:ebooksearch".
+    backup_interval_hours: int = 24
+    backup_keep: int = 30
+    backup_remote: str = ""
+    backup_books: bool = True  # also copy the book files to the remote
+    rclone_path: str = "rclone"
     # Extensions (with dot) to treat as books; plain text / markdown / html are
     # noisy in mixed folders, so they can be switched off here.
     skip_extensions: list[str] = field(default_factory=list)

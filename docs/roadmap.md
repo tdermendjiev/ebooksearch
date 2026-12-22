@@ -16,6 +16,8 @@ likely to be done.
 - **Reading and adding books in the browser.** Built-in EPUB reader that opens at the
   matching passage; PDFs open at the page; upload by button or drag and drop.
 - **Private-network access.** Opt-in listening on extra addresses, for use over a VPN.
+- **Backups.** Daily metadata snapshots, restore by content hash, and an optional copy
+  of metadata and books to cloud storage through rclone.
 
 ## Next
 
@@ -23,9 +25,9 @@ likely to be done.
   already listed in the catalogue.
 - **File watcher.** Index new books as they appear, instead of on the next scan.
 - **Import from Calibre and Goodreads.** Tags, ratings, read status and series.
-- **Backups.** A daily copy of the catalogue and personal metadata.
 - **Start on login.** A systemd user service and a one-command installer.
 - **A password option** for when the app is reachable from other devices.
+- **Encrypted backups** without needing to set up an rclone crypt remote by hand.
 
 ## Later
 

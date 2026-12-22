@@ -1,6 +1,6 @@
 [project]
 name = "ebooksearch"
-version = "0.3.2"
+version = "0.4.0"
 description = "Private, local-only search engine for your ebook library: keyword, semantic and hybrid search over PDFs and EPUBs"
 readme = "README.md"
 license = "AGPL-3.0-or-later"

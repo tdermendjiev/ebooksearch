@@ -294,6 +294,30 @@
     });
   }
 
+  // ---- settings: backup
+  const backupButton = $("#backup-now");
+  if (backupButton) {
+    const line = $("#backup-status");
+    const show = (info) => {
+      backupButton.disabled = info.running;
+      const failed = !info.running && (info.error || !info.last_ok);
+      line.className = failed ? "notice error" : "muted";
+      if (info.running) line.textContent = "Backing up… " + (info.message || "");
+      else if (info.error) line.textContent = "Backup failed: " + info.error;
+      else if (info.last) line.textContent = "Last backup " + info.last + ": " + info.last_result;
+      return info.running;
+    };
+    const follow = async () => {
+      let running = true;
+      try { running = show(await (await fetch("/api/backup")).json()); } catch (e) { /* server restarting */ }
+      if (running) setTimeout(follow, 1500);
+    };
+    backupButton.addEventListener("click", async () => {
+      try { show(await post("/api/backup")); setTimeout(follow, 800); } catch (e) { toast(e.message); }
+    });
+    if (backupButton.dataset.running) follow();
+  }
+
   // ---- settings: indexing controls and live progress
   const progress = $("#progress");
   if (progress) {

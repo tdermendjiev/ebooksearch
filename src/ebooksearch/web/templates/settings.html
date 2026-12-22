@@ -69,6 +69,22 @@
     {% endif %}
   </section>
 
+  <section id="backup">
+    <h2>Backup</h2>
+    <p>A snapshot of everything you entered (tags, ratings, notes, read status, edited titles and authors, saved
+      searches) is kept in <span class="path">{{ backup_dir }}</span>{% if cfg.backup_interval_hours > 0 %},
+      refreshed every {{ cfg.backup_interval_hours }} hours while the app is running{% endif %}.</p>
+    {% if backup.remote %}
+      <p>It is also copied to <strong>{{ backup.remote }}</strong>{% if backup.books %}, together with the book files{% endif %}.
+        {% if not rclone %}<span class="warn">rclone was not found, so uploads will fail.</span>{% endif %}</p>
+    {% else %}
+      <p class="muted">Nothing is uploaded. To copy backups off this machine, set <code>backup_remote</code> in the config file.</p>
+    {% endif %}
+    <p id="backup-status" class="{{ 'notice error' if not backup.last_ok else 'muted' }}">
+      {% if backup.last %}Last backup {{ backup.last }}: {{ backup.last_result }}{% else %}No backup yet.{% endif %}</p>
+    <p class="buttons"><button type="button" id="backup-now">Back up now</button></p>
+  </section>
+
   <section>
     <h2>Export</h2>
     <p>All catalogue metadata (titles, authors, tags, status, ratings, notes):

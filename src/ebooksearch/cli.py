@@ -160,6 +160,43 @@ def cmd_rebuild(args, cfg: Config) -> int:
     return _run_embed(conn, cfg) if code == 0 else code
 
 
+def cmd_backup(args, cfg: Config) -> int:
+    from . import backup
+
+    conn = connect(cfg.db_path)
+    if args.no_books:
+        cfg.backup_books = False
+    try:
+        print(backup.run(conn, cfg, progress=lambda line: print(f"  {line}", flush=True), do_upload=not args.no_upload))
+    except backup.BackupError as exc:
+        print(f"Backup failed: {exc}", file=sys.stderr)
+        return 1
+    return 0
+
+
+def cmd_restore(args, cfg: Config) -> int:
+    from . import backup
+
+    conn = connect(cfg.db_path)
+    try:
+        path = args.file or (backup.list_snapshots(cfg) or [None])[-1]
+        if path is None:
+            print(f"No backups in {backup.backups_dir(cfg)}; name a file.", file=sys.stderr)
+            return 1
+        stats = backup.restore(conn, cfg, path)
+    except backup.BackupError as exc:
+        print(f"Restore failed: {exc}", file=sys.stderr)
+        return 1
+    print(f"Restored metadata for {stats.restored} books from the backup of {stats.created}"
+          f" ({stats.searches} saved searches, {stats.covers} covers).")
+    if stats.missing:
+        print(f"{stats.missing} books in the backup are not in this library, so they were skipped. Put the files in a"
+              " library folder, run 'ebooksearch index', then restore again. First few:")
+        for title in stats.missing_titles[:10]:
+            print(f"  {title}")
+    return 0
+
+
 def _paint(snippet: str, colour: bool) -> str:
     if colour:
         return snippet.replace(HL_OPEN, "\x1b[1;33m").replace(HL_CLOSE, "\x1b[0m")
@@ -432,7 +469,9 @@ def cmd_serve(args, cfg: Config) -> int:
         import webbrowser
 
         webbrowser.open(url)
-    server = uvicorn.Server(uvicorn.Config(create_app(cfg), log_level="warning"))
+    app = create_app(cfg)
+    app.state.backups.watch()  # the daily metadata backup
+    server = uvicorn.Server(uvicorn.Config(app, log_level="warning"))
     server.run(sockets=sockets)
     return 0
 
@@ -479,6 +518,15 @@ def main(argv: list[str] | None = None) -> int:
     p.set_defaults(func=cmd_status)
     p = sub.add_parser("problems", help="books that could not be indexed, with reasons")
     p.set_defaults(func=cmd_problems)
+    p = sub.add_parser("backup", help="snapshot your metadata, and copy it and the books to backup_remote if set")
+    p.add_argument("--no-upload", action="store_true", help="write the snapshot on this machine only")
+    p.add_argument("--no-books", action="store_true", help="upload the metadata snapshots but not the book files")
+    p.set_defaults(func=cmd_backup)
+
+    p = sub.add_parser("restore", help="put tags, ratings, notes etc. from a backup back onto this library's books")
+    p.add_argument("file", nargs="?", help="a metadata-*.json.gz file (default: the newest local backup)")
+    p.set_defaults(func=cmd_restore)
+
     p = sub.add_parser("rebuild", help="re-extract and re-index every book (metadata is kept)")
     p.add_argument("--workers", type=int)
     p.set_defaults(func=cmd_rebuild)

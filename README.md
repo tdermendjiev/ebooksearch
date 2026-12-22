@@ -30,6 +30,8 @@ some countries stay poor" and land on the page.
   without a rebuild. A book is identified by its content, so moving it loses nothing.
 - **Upload from the browser.** Drop book files onto the Library page from any device
   that can reach the app.
+- **Backups.** A daily snapshot of your metadata, and an optional copy of metadata and
+  books to cloud storage such as pCloud through rclone.
 - **Yours.** Book files are only ever read, never modified. Your metadata survives a
   full index rebuild and can be exported as CSV or JSON.
 
@@ -55,7 +57,7 @@ uv run ebooksearch serve --open          # http://localhost:8377
 ```
 
 The first `index` downloads the embedding model (about 1.2 GB) into the data folder.
-After that, nothing uses the network. See [Installation](docs/installation.md) for
+After that, nothing uses the network unless you turn on cloud backups. See [Installation](docs/installation.md) for
 details, GPU notes and how to run keyword-only.
 
 From the command line:
@@ -88,6 +90,7 @@ measure it on your own library with your own queries.
 - [Installation](docs/installation.md): requirements, GPU and CPU, updating, uninstalling
 - [Usage](docs/usage.md): the web app, the command line, query syntax
 - [Configuration](docs/configuration.md): every setting, including access from other devices
+- [Backup and restore](docs/backup.md): local snapshots, copying to cloud storage, restoring
 - [Architecture](docs/architecture.md): how indexing and search work, and why
 - [Evaluation](docs/evaluation.md): benchmarks and how to score search quality
 - [Roadmap](docs/roadmap.md): what is built, what is next, known limitations
@@ -96,7 +99,8 @@ measure it on your own library with your own queries.
 ## Privacy
 
 - The web app listens on `127.0.0.1` only, unless you explicitly list other addresses.
-- The only network request the app ever makes is the one-time model download.
+- The only network request the app makes by itself is the one-time model download.
+- Uploading backups to cloud storage is available but off until you configure it.
 - Books opened in the built-in reader are served with scripts and all requests to other
   machines blocked, so a book cannot phone home.
 - There is no login. If you expose the app on a network, everyone on that network has
@@ -104,8 +108,8 @@ measure it on your own library with your own queries.
 
 ## Status
 
-Version 0.3: keyword, semantic and hybrid search, the web app, metadata editing, the EPUB
-reader and uploads work. Scanned PDFs (OCR), MOBI/AZW3/FB2/DJVU/DOCX text, a file
+Version 0.4: keyword, semantic and hybrid search, the web app, metadata editing, the EPUB
+reader, uploads and backups work. Scanned PDFs (OCR), MOBI/AZW3/FB2/DJVU/DOCX text, a file
 watcher and Calibre/Goodreads import are on the [roadmap](docs/roadmap.md). It has been
 developed and tested on one Linux workstation; expect rough edges elsewhere.
 
